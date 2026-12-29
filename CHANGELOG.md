@@ -2,6 +2,20 @@
 
 All notable changes to `laravel-username-generator` will be documented in this file
 
+## 6.1.0 - unreleased
+
+- **Performance**: the lookup of duplicates uses an equality and a bounded range instead of `LIKE` and regular
+  expressions. PostgreSQL and SQLite no longer read the whole table, and at most 1,000 usernames are loaded in memory.
+- With 1,000 or more usernames with the same base, the next free suffix is found with a few exact lookups. It can reuse
+  the suffix of a deleted record.
+- **Laravel 13** and **PHP 8.5** are covered by the test suite (Testbench 11, Pest 4 and 5).
+- Fixed: usernames with special characters (`.`, `_`) were treated as a pattern in the search.
+- Fixed: usernames such as `larcec5abc` were counted as a duplicate of `larcec`.
+- Fixed: a suffix too long for an integer generated an invalid username (`larcec9.2233720368548E+18`).
+- Fixed: soft deleted records were ignored when the model inherited `SoftDeletes` from a parent class.
+- Removed the protected method `getUsernameRegexSimilarityQuery`, which is no longer needed. To customize the search,
+  override `getUsernameQuery`.
+
 ## 6.0.0 - unreleased
 
 - Support for **Laravel 10, 11, 12 and 13** (deps moved to `illuminate/database` + `illuminate/support`; dropped `spatie/laravel-package-tools`).
