@@ -13,13 +13,20 @@ jobs:
       fail-fast: true
       matrix:
         os: [ ubuntu-latest ]
-        php: [ 8.2, 8.3, 8.4 ]
-        laravel: [ 10.*, 11.*, 12.* ]
+        php: [ 8.2, 8.3, 8.4, 8.5 ]
+        laravel: [ 10.*, 11.*, 12.*, 13.* ]
         stability: [ prefer-stable ]
         exclude:
-          # Laravel 10 (testbench 8) no soporta PHP 8.4.
+          # Laravel 10 does not support PHP 8.4 and Laravel 11 does not support PHP 8.5.
           - php: 8.4
             laravel: 10.*
+          - php: 8.5
+            laravel: 10.*
+          - php: 8.5
+            laravel: 11.*
+          # Laravel 13 requires PHP 8.3.
+          - php: 8.2
+            laravel: 13.*
         include:
           - laravel: 10.*
             testbench: 8.*
@@ -27,6 +34,8 @@ jobs:
             testbench: 9.*
           - laravel: 12.*
             testbench: 10.*
+          - laravel: 13.*
+            testbench: 11.*
 
     name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ${{ matrix.os }}
 
@@ -62,11 +71,68 @@ jobs:
         run: |
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
           composer update --${{ matrix.stability }} --prefer-dist --no-interaction
+        env:
+          # Composer refuses to install Laravel 10 and 11, which no longer receive security fixes.
+          COMPOSER_NO_SECURITY_BLOCKING: ${{ (matrix.laravel == '10.*' || matrix.laravel == '11.*') && '1' || '0' }}
 
       - name: Execute tests
         run: vendor/bin/pest --ci
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          DB_USERNAME: laravel
+          DB_PASSWORD: laravel
+
+  databases:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        connection: [ mariadb, pgsql, sqlite ]
+
+    name: ${{ matrix.connection }}
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_USER: laravel
+          MARIADB_PASSWORD: laravel
+          MARIADB_DATABASE: testing
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+      pgsql:
+        image: postgres:17
+        env:
+          POSTGRES_USER: laravel
+          POSTGRES_PASSWORD: laravel
+          POSTGRES_DB: testing
+        ports:
+          - 5432
+        options: --health-cmd=pg_isready --health-interval=10s --health-timeout=5s --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          extensions: mbstring, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --prefer-stable --prefer-dist --no-interaction
+
+      - name: Execute tests
+        run: vendor/bin/pest --ci
+        env:
+          DB_CONNECTION: ${{ matrix.connection }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ matrix.connection == 'pgsql' && job.services.pgsql.ports['5432'] || job.services.mariadb.ports['3306'] }}
+          DB_DATABASE: ${{ matrix.connection == 'sqlite' && ':memory:' || 'testing' }}
           DB_USERNAME: laravel
           DB_PASSWORD: laravel

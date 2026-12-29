@@ -7,16 +7,13 @@ use Luilliarcec\LaravelUsernameGenerator\Contracts\DriverContract;
 use Luilliarcec\LaravelUsernameGenerator\Exceptions\UsernameGeneratorException;
 
 /**
- * Genera el username con el patrón:
- *   inicial(primer nombre) + primer apellido + inicial(segundo apellido)
+ * Generates the username with the pattern:
+ *   initial(first name) + first last name + initial(second last name)
  *
- * Ej.: "Luis Andrés" "Arce Cárdenas" -> "larcec".
+ * E.g. "Luis Andrés" "Arce Cárdenas" -> "larcec".
  *
- * Mejoras respecto a la versión original:
- *  - Normalización a ASCII (quita tildes/diacríticos): "Núñez" -> "nunez".
- *  - Primera letra multibyte-safe (mb_substr en vez de str_split, que rompía
- *    caracteres acentuados como "Ángel").
- *  - Sanitiza el resultado a [a-z0-9] (elimina apóstrofos, guiones, etc.).
+ * The result is transliterated to ASCII ("Núñez" -> "nunez") and anything
+ * outside [a-z0-9] is removed.
  */
 class Name implements DriverContract
 {
@@ -39,7 +36,7 @@ class Name implements DriverContract
     }
 
     /**
-     * Primera letra (multibyte-safe) de una palabra.
+     * First letter (multibyte-safe) of a word.
      */
     protected function firstLetter(string $word): string
     {
@@ -47,7 +44,7 @@ class Name implements DriverContract
     }
 
     /**
-     * Normaliza a un username ASCII en minúsculas y sin caracteres extraños.
+     * Normalize to a lowercase ASCII username without special characters.
      */
     protected function normalize(string $value): string
     {
@@ -83,7 +80,7 @@ class Name implements DriverContract
     }
 
     /**
-     * Get valid name as array (a lo sumo los dos primeros nombres).
+     * Get valid name as array (at most the first two names).
      *
      * @return list<string>
      */

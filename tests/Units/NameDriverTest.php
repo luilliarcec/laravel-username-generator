@@ -64,7 +64,7 @@ it('normalizes accents to ASCII', function () {
 });
 
 it('takes the first letter in a multibyte-safe way', function () {
-    // La inicial de un nombre acentuado no debe romperse (mb_substr, no str_split).
+    // The initial of an accented name must not be corrupted (mb_substr, not str_split).
     expect($this->driver->make('Úrsula', 'Íñigo Ángel'))
         ->toBe('uinigoa');
 });

@@ -13,6 +13,24 @@ with Laravel.
 You can generate from the name of the user, taking into account that you do not use more than two names and two surnames
 in total. It can also be generated from the user's email.
 
+## Compatibility
+
+| Laravel | PHP       |
+|---------|-----------|
+| 10.x    | 8.2 – 8.3 |
+| 11.x    | 8.2 – 8.4 |
+| 12.x    | 8.2 – 8.5 |
+| 13.x    | 8.3 – 8.5 |
+
+Works with MySQL, MariaDB, PostgreSQL, SQLite and SQL Server.
+
+## What's new in v6.1
+
+- **Constant cost lookups**: the search for duplicates no longer uses `LIKE` or regular expressions. It uses an equality
+  and a bounded range, so any engine resolves it with the index of the column, no matter how many records the table has.
+  See [Performance](#performance).
+- **Laravel 13** is now covered by the test suite.
+
 ## What's new in v6.0
 
 - **Laravel 10, 11, 12 and 13** support (dependencies moved from `laravel/framework` to
@@ -52,8 +70,12 @@ Upgrading to the new version is as easy as:
 Add the Trait `Luilliarcec\LaravelUsernameGenerator\Concerns\HasUsername` to your Eloquent models in the
 use username.
 
-Remember that you must have a field in your table where you can store the `username`, preferably it is recommended
-make this field `unique`.
+Remember that you must have a field in your table where you can store the `username`. This field should be `unique`: it
+prevents duplicates and, with many records, its index is what keeps the search fast.
+
+```php
+$table->string('username')->unique();
+```
 
 ```php
 use Illuminate\Database\Eloquent\Model;
@@ -206,6 +228,27 @@ email and use it as a username.
 $model = User::create(['email' => 'luilliarcec@gmail.com']);
 // This will generate the following username: luilliarcec
 ```
+
+## Performance
+
+The username is generated with a single query that reads at most 1,000 usernames from the index of the column. If there
+are more usernames with the same base, a few exact lookups find the next free suffix (4 queries with 100,000 duplicates).
+
+Median time to generate a username in a table with 1,000,000 records and a `unique` index:
+
+| Engine     | Free username (v6.0 → v6.1) | 100,000 duplicates (v6.0 → v6.1) |
+|------------|-----------------------------|----------------------------------|
+| MySQL      | 0.2 ms → 0.2 ms             | 124 ms → 7.5 ms                  |
+| MariaDB    | 0.2 ms → 0.2 ms             | 136 ms → 5.5 ms                  |
+| PostgreSQL | 23 ms → 0.2 ms              | 94 ms → 5.5 ms                   |
+| SQLite     | 43 ms → 0.1 ms              | 114 ms → 2.1 ms                  |
+| SQL Server | 2.7 ms → 1.2 ms             | 343 ms → 23 ms                   |
+
+Keep in mind:
+
+- The column needs an index. Without it, the engine has to read the whole table.
+- The suffix is the highest one in use plus one. Only when there are 1,000 or more usernames with the same base, it can
+  also be a lower one that is free, for example, because its record was deleted.
 
 ## Testing
 
