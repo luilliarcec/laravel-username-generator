@@ -24,12 +24,15 @@ in total. It can also be generated from the user's email.
 
 Works with MySQL, MariaDB, PostgreSQL, SQLite and SQL Server.
 
-## What's new in v6.1
+## What's new in v7.0
 
 - **Constant cost lookups**: the search for duplicates no longer uses `LIKE` or regular expressions. It uses an equality
   and a bounded range, so any engine resolves it with the index of the column, no matter how many records the table has.
   See [Performance](#performance).
 - **Laravel 13** is now covered by the test suite.
+
+> Heads up: with 1,000 or more usernames with the same base, the suffix of a deleted record can be reused. Also, the
+> protected method `getUsernameRegexSimilarityQuery` was removed: if you override it, override `getUsernameQuery` instead.
 
 ## What's new in v6.0
 
@@ -236,7 +239,7 @@ are more usernames with the same base, a few exact lookups find the next free su
 
 Median time to generate a username in a table with 1,000,000 records and a `unique` index:
 
-| Engine     | Free username (v6.0 → v6.1) | 100,000 duplicates (v6.0 → v6.1) |
+| Engine     | Free username (v6.0 → v7.0) | 100,000 duplicates (v6.0 → v7.0) |
 |------------|-----------------------------|----------------------------------|
 | MySQL      | 0.2 ms → 0.2 ms             | 124 ms → 7.5 ms                  |
 | MariaDB    | 0.2 ms → 0.2 ms             | 136 ms → 5.5 ms                  |
